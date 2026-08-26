@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# QR codes dynamiques
 
-## Getting Started
+Génère des QR codes à imprimer une seule fois. L'URL de destination reste
+modifiable à tout moment sans jamais avoir à régénérer le sticker : le QR
+code encode une URL de redirection stable (`/r/[slug]`), et cette route va
+chercher en base l'URL cible du moment.
 
-First, run the development server:
+## Comment ça marche
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- Chaque QR code créé reçoit un identifiant court (`slug`) et une URL cible,
+  stockés dans Postgres.
+- Le QR code imprimé encode toujours `https://ton-domaine/r/<slug>` — jamais
+  l'URL cible directement.
+- La route `app/r/[slug]/route.ts` fait une redirection HTTP 302 (non mise
+  en cache) vers l'URL cible actuelle en base.
+- Changer l'URL cible depuis l'UI ne change rien au QR code lui-même.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Setup local
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Récupère une base Postgres (le plus simple : un projet gratuit sur
+   [Neon](https://neon.tech)).
+2. Copie `.env.example` vers `.env.local` et renseigne `DATABASE_URL`.
+3. Installe les dépendances et lance le serveur de dev :
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+   ```bash
+   npm install
+   npm run dev
+   ```
 
-## Learn More
+4. Ouvre http://localhost:3000. Le schéma de base (table `qrcodes`) est créé
+   automatiquement au premier appel.
 
-To learn more about Next.js, take a look at the following resources:
+## Déploiement sur Vercel
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+1. Pousse ce dossier sur un repo Git, puis importe-le dans Vercel.
+2. Ajoute une base Postgres au projet Vercel (Storage → Postgres, ou branche
+   un projet Neon existant) : la variable `DATABASE_URL` doit être définie
+   dans les Environment Variables du projet Vercel.
+3. Définis aussi `NEXT_PUBLIC_BASE_URL` sur l'URL publique finale du projet
+   (ex. `https://qr.tondomaine.com`) — c'est cette URL qui sera encodée dans
+   les QR codes. À changer si tu passes sur un domaine custom (les QR codes
+   déjà imprimés continueront de fonctionner tant que l'ancien domaine
+   redirige vers le nouveau, sinon il faudra les réimprimer).
+4. Déploie.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Pages
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `/` — créer un nouveau QR code, voir la liste de ceux déjà créés.
+- `/qr/[slug]` — éditer l'URL de destination, prévisualiser le QR code,
+  le télécharger en SVG.
+- `/r/[slug]` — c'est l'URL encodée dans le QR code imprimé (redirection).
