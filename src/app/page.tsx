@@ -2,6 +2,8 @@ import Link from "next/link";
 import CreateQrForm from "@/components/CreateQrForm";
 import { listQrCodes } from "@/lib/qrcodes";
 
+export const dynamic = "force-dynamic";
+
 export default async function Home() {
   const qrcodes = await listQrCodes();
 
