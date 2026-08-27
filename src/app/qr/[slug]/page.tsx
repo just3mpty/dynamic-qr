@@ -3,8 +3,6 @@ import { notFound } from "next/navigation";
 import QrEditor from "@/components/QrEditor";
 import { getQrCode, getRedirectUrl } from "@/lib/qrcodes";
 
-export const dynamic = "force-dynamic";
-
 export default async function QrCodePage(props: PageProps<"/qr/[slug]">) {
   const { slug } = await props.params;
   const qrcode = await getQrCode(slug);
