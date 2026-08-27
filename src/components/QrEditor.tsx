@@ -17,8 +17,14 @@ export default function QrEditor({ slug, label, initialTargetUrl, redirectUrl }:
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState<string | null>(null);
   const [previewVersion, setPreviewVersion] = useState(0);
+  const [darkColor, setDarkColor] = useState("#111111");
+  const [lightColor, setLightColor] = useState("#ffffff");
 
   const isDirty = targetUrl !== savedUrl;
+
+  const svgUrl = `/api/qrcodes/${slug}/svg?dark=${encodeURIComponent(
+    darkColor
+  )}&light=${encodeURIComponent(lightColor)}`;
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
@@ -47,7 +53,7 @@ export default function QrEditor({ slug, label, initialTargetUrl, redirectUrl }:
   }
 
   async function handleDownload() {
-    const res = await fetch(`/api/qrcodes/${slug}/svg`);
+    const res = await fetch(svgUrl);
     const svgText = await res.text();
     const blob = new Blob([svgText], { type: "image/svg+xml" });
     const url = URL.createObjectURL(blob);
@@ -106,15 +112,49 @@ export default function QrEditor({ slug, label, initialTargetUrl, redirectUrl }:
       </div>
 
       <div className="flex flex-1 flex-col items-center justify-center gap-4 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-        <div className="flex aspect-square w-full max-w-[260px] items-center justify-center rounded-xl bg-white p-4">
+        <div className="flex aspect-square w-full max-w-[260px] items-center justify-center rounded-xl bg-zinc-100 p-4 dark:bg-zinc-800">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             key={previewVersion}
-            src={`/api/qrcodes/${slug}/svg`}
+            src={svgUrl}
             alt={`QR code vers ${redirectUrl}`}
             className="h-full w-full"
           />
         </div>
+
+        <div className="flex w-full max-w-[260px] items-center justify-center gap-6">
+          <label className="flex flex-col items-center gap-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+            Tracé
+            <input
+              type="color"
+              value={darkColor}
+              onChange={(e) => setDarkColor(e.target.value)}
+              className="h-9 w-14 cursor-pointer rounded-md border border-zinc-300 bg-transparent p-0.5 dark:border-zinc-700"
+            />
+          </label>
+          <label className="flex flex-col items-center gap-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+            Fond
+            <input
+              type="color"
+              value={lightColor}
+              onChange={(e) => setLightColor(e.target.value)}
+              className="h-9 w-14 cursor-pointer rounded-md border border-zinc-300 bg-transparent p-0.5 dark:border-zinc-700"
+            />
+          </label>
+          {(darkColor !== "#111111" || lightColor !== "#ffffff") && (
+            <button
+              type="button"
+              onClick={() => {
+                setDarkColor("#111111");
+                setLightColor("#ffffff");
+              }}
+              className="self-end text-xs font-medium text-zinc-500 underline-offset-2 hover:text-zinc-800 hover:underline dark:text-zinc-500 dark:hover:text-zinc-200"
+            >
+              Réinitialiser
+            </button>
+          )}
+        </div>
+
         <button
           type="button"
           onClick={handleDownload}
@@ -123,7 +163,9 @@ export default function QrEditor({ slug, label, initialTargetUrl, redirectUrl }:
           Télécharger en SVG
         </button>
         <p className="text-center text-xs text-zinc-500 dark:text-zinc-500">
-          Ce fichier ne change jamais, même quand tu modifies l&apos;URL de destination.
+          Les couleurs sont purement visuelles : ce QR code redirige toujours
+          vers la même URL, même si tu modifies l&apos;URL de destination
+          plus tard.
         </p>
       </div>
     </div>
